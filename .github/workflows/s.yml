@@ -1,0 +1,32 @@
+name: Skript starten
+
+on:
+  workflow_dispatch:
+    inputs:
+      skript:
+        description: 'Dateiname des Programms (z.B. x2.py)'
+        required: true
+        default: 'x2.py'
+
+jobs:
+  lauf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright installieren
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Programm ausfuehren
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PROFIL: ${{ secrets.PROFIL }}
+          SKRIPT: ${{ inputs.skript }}
+        run: python "$SKRIPT"
