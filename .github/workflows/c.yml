@@ -1,0 +1,48 @@
+name: Beobachter jede Minute
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beobachter
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright installieren
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Mehrmals pruefen
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          for i in 1 2 3 4; do
+            python b.py --einmal || true
+            if [ $i -lt 4 ]; then sleep 50; fi
+          done
+
+      - name: Stand speichern
+        if: always()
+        run: |
+          if [ -f gesehen.json ]; then
+            git config user.name "beobachter"
+            git config user.email "beobachter@users.noreply.github.com"
+            git add gesehen.json
+            git diff --cached --quiet || (git commit -m "Stand" && git push)
+          fi
