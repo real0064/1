@@ -1,0 +1,41 @@
+name: AKAFOE Beobachter
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Playwright installieren
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Seite pruefen
+        env:
+          YAHOO_USER: ${{ secrets.YAHOO_USER }}
+          YAHOO_APP_PASSWORT: ${{ secrets.YAHOO_APP_PASSWORT }}
+          EMPFAENGER: ${{ secrets.EMPFAENGER }}
+        run: python a_b.py --einmal
+
+      - name: Stand speichern
+        if: always()
+        run: |
+          if [ -f gesehen.json ]; then
+            git config user.name "beobachter"
+            git config user.email "beobachter@users.noreply.github.com"
+            git add gesehen.json
+            git diff --cached --quiet || (git commit -m "Stand" && git push)
+          fi
